@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Container Loading Optimizer</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js for 3D visualization -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        /* Custom styles for better UX */
+        body { font-family: 'Inter', sans-serif; }
+        .page { display: none; }
+        .page.active { display: block; }
+        .template { display: none; }
+        .tab.active { border-bottom-color: #3b82f6; color: #3b82f6; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        /* Style for the canvas to make it responsive */
+        canvas {
+            width: 100% !important;
+            height: 100% !important;
+            border-radius: 0.5rem;
+        }
+        .resizable-view {
+             height: 300px;
+        }
+         @media (max-width: 768px) {
+            .resizable-view {
+                height: 200px;
+            }
+        }
+        /* AI Panel styles */
+        #aiEvaluationPanel {
+            transition: all 0.5s ease-in-out;
+        }
+    </style>
+     <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div id="app" class="container mx-auto p-4 md:p-8">
+
+        <!-- ===== PAGE 1: Welcome Page ===== -->
+        <div id="loginPage" class="page active text-center max-w-2xl mx-auto">
+            <div class="bg-white p-8 rounded-lg shadow-lg">
+                <h1 class="text-4xl font-bold text-gray-900 mb-4">Container Loading Optimizer</h1>
+                <p class="text-gray-600 mb-8">Welcome to the technical demonstration of the Container Loading Optimizer. This application uses advanced algorithms to find the most efficient way to pack your goods into shipping containers.</p>
+                <button id="startBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition-transform transform hover:scale-105">
+                    Start New Plan
+                </button>
+            </div>
+        </div>
+
+        <!-- ===== PAGE 2: Inputs Page ===== -->
+        <div id="inputPage" class="page">
+            <div class="flex justify-between items-center mb-6">
+                <h1 class="text-3xl font-bold text-gray-900">Create Packing Plan</h1>
+                <div>
+                    <button id="loadPlanBtn" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg mr-2">Load Plan</button>
+                    <input type="file" id="loadPlanInput" class="hidden" accept=".json">
+                    <button id="savePlanBtn" class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-2 px-4 rounded-lg">Save Plan</button>
+                </div>
+            </div>
+
+            <!-- Error Panel -->
+            <div id="error-panel" class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded-lg mb-6 hidden">
+                <p class="font-bold">Please fix the following errors:</p>
+                <ul id="error-list" class="mt-2 list-disc list-inside"></ul>
+            </div>
+
+            <!-- Input Sections -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Left Column: Container & Global Settings -->
+                <div class="lg:col-span-1 space-y-6">
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h2 class="text-xl font-semibold mb-4 border-b pb-2">Container Specs</h2>
+                        <label class="block text-sm font-medium text-gray-700">Container Type</label>
+                        <select id="containerType" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50">
+                            <option value="20ft">20' Standard</option>
+                            <option value="40ft">40' Standard</option>
+                            <option value="40ftHC">40' High Cube</option>
+                            <option value="custom">Custom</option>
+                        </select>
+                        <div id="customContainerDims" class="mt-4 space-y-2 hidden">
+                             <label class="block text-sm font-medium text-gray-700">Length (mm)</label>
+                             <input type="number" id="containerL" value="5898" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                             <label class="block text-sm font-medium text-gray-700">Width (mm)</label>
+                             <input type="number" id="containerW" value="2352" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                             <label class="block text-sm font-medium text-gray-700">Height (mm)</label>
+                             <input type="number" id="containerH" value="2393" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                        </div>
+                        <label class="block text-sm font-medium text-gray-700 mt-4">Weight Capacity (kg)</label>
+                        <input type="number" id="containerWeight" value="21600" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                    </div>
+                     <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h2 class="text-xl font-semibold mb-4 border-b pb-2">Global Constraints</h2>
+                        <label class="block text-sm font-medium text-gray-700">Packing Strategy</label>
+                        <select id="packingStrategy" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50">
+                            <option value="comprehensive">Comprehensive (Best Result)</option>
+                            <option value="genetic_algorithm">Genetic Algorithm (AI-Evolved)</option>
+                            <option value="wall_builder">Wall-Builder (Advanced)</option>
+                            <option value="two_phase">Two-Phase (Gap-Fill)</option>
+                            <option value="volume_first">Largest Volume First</option>
+                        </select>
+                        <label class="block text-sm font-medium text-gray-700 mt-4">Max Bundle Height (mm) - for flat stacking</label>
+                        <input type="number" id="maxStackHeight" value="900" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                        <label class="block text-sm font-medium text-gray-700 mt-2">Max Bundle Width (mm) - for edge/back stacking</label>
+                        <input type="number" id="maxStackWidth" value="900" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                        <label class="block text-sm font-medium text-gray-700 mt-2">Clearance from Walls (mm)</label>
+                        <input type="number" id="clearance" value="10" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm">
+                    </div>
+                </div>
+
+                <!-- Right Column: Board Types -->
+                <div class="lg:col-span-2 space-y-6">
+                    <div id="boardTypesContainer">
+                        <!-- Board Type Template will be cloned here -->
+                    </div>
+                    <button id="addBoardTypeBtn" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-3 px-4 rounded-lg border-dashed border-2 border-gray-400">
+                        + Add Board Type
+                    </button>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="mt-8 text-center">
+                <button id="calculateBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-8 rounded-lg shadow-lg transition-transform transform hover:scale-105">
+                    Calculate Optimal Pack
+                </button>
+            </div>
+        </div>
+
+        <!-- ===== PAGE 3: Results Page ===== -->
+        <div id="resultsPage" class="page">
+             <div class="flex justify-between items-center mb-6">
+                <h1 class="text-3xl font-bold text-gray-900">Packing Results</h1>
+                <button id="backToInputsBtn" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-lg">
+                    &larr; Back to Inputs
+                </button>
+            </div>
+
+            <!-- Overall Summary -->
+            <div id="summary" class="bg-white p-6 rounded-lg shadow-md mb-6">
+                <!-- Summary content will be injected here -->
+            </div>
+            
+            <!-- AI Evaluation Section -->
+            <div class="mb-6 text-center">
+                 <button id="evaluateBtn" class="hidden bg-teal-500 hover:bg-teal-600 text-white font-bold py-2 px-4 rounded-lg">
+                    Evaluate with AI
+                 </button>
+            </div>
+            <div id="aiEvaluationPanel" class="bg-gray-50 p-6 rounded-lg shadow-md mb-6 hidden">
+                <h3 class="text-xl font-semibold mb-2 text-gray-800">AI Evaluation & Recommendations</h3>
+                <div id="aiEvaluationContent" class="text-gray-700 prose"></div>
+            </div>
+
+
+            <!-- Container Tabs -->
+            <div class="mb-4">
+                <div id="containerTabs" class="border-b border-gray-200 flex flex-wrap">
+                    <!-- Tabs will be dynamically generated here -->
+                </div>
+            </div>
+            
+            <div id="containerContent">
+                 <!-- Content for each tab will be dynamically generated here -->
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ===== Loading Overlay ===== -->
+    <div id="loadingOverlay" class="fixed inset-0 bg-gray-900 bg-opacity-75 flex-col items-center justify-center z-50 hidden">
+        <div class="loader ease-linear rounded-full border-8 border-t-8 border-gray-200 h-32 w-32 mb-4"></div>
+         <style>.loader { border-top-color: #3498db; animation: spinner 1.5s linear infinite; } @keyframes spinner { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }</style>
+        <h2 class="text-center text-white text-xl font-semibold">Optimizing...</h2>
+        <p id="progressText" class="w-1/3 text-center text-white mt-2"></p>
+        <button id="cancelBtn" class="mt-6 bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded">Cancel</button>
+    </div>
+    
+    <!-- ===== Genetic Algorithm Monitor Modal ===== -->
+    <div id="ga-modal" class="fixed inset-0 bg-gray-800 bg-opacity-75 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg shadow-xl p-8 w-full max-w-2xl">
+            <h3 class="text-2xl font-bold mb-4">Genetic Algorithm Monitor</h3>
+            <p class="text-sm text-gray-600 mb-4">The AI is evolving better packing scenarios over generations. Higher scores are better.</p>
+            <div id="ga-progress-bar-container" class="w-full bg-gray-200 rounded-full h-4 mb-4">
+                <div id="ga-progress-bar" class="bg-blue-600 h-4 rounded-full" style="width: 0%"></div>
+            </div>
+            <div class="max-h-96 overflow-y-auto">
+                <table class="min-w-full">
+                    <thead class="bg-gray-100 sticky top-0">
+                        <tr>
+                            <th class="p-2 text-left">Generation</th>
+                            <th class="p-2 text-left">Best Score (Utilization %)</th>
+                            <th class="p-2 text-left">Average Score (%)</th>
+                            <th class="p-2 text-left">Mutations</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ga-log">
+                        <!-- GA logs will be inserted here -->
+                    </tbody>
+                </table>
+            </div>
+            <div class="mt-6 text-right">
+                <button id="ga-modal-close-btn" class="bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-2 px-4 rounded">Close</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ===== Fullscreen Modal for 3D View ===== -->
+    <div id="modal" class="fixed inset-0 bg-black bg-opacity-90 z-40 hidden p-4 sm:p-8 md:p-12">
+        <button id="closeModalBtn" class="absolute top-4 right-4 text-white text-4xl font-bold z-50">&times;</button>
+        <div id="modal-content" class="w-full h-full"></div>
+    </div>
+
+
+    <!-- ===== HTML TEMPLATES ===== -->
+    <div class="templates" style="display:none">
+        <!-- Template for a single board type card on the input page -->
+        <div id="boardTypeTemplate" class="bg-white p-6 rounded-lg shadow-md relative">
+             <button class="removeBoardBtn absolute top-2 right-2 text-red-500 hover:text-red-700 font-bold text-2xl">&times;</button>
+            <h3 class="text-lg font-semibold mb-4 border-b pb-2">Board Type</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Board Name</label>
+                    <input type="text" class="board-name mt-1 block w-full rounded-md border-gray-300 shadow-sm" placeholder="e.g., Standard Board A">
+                </div>
+                 <div>
+                    <label class="block text-sm font-medium text-gray-700">Total Quantity</label>
+                    <input type="number" class="board-quantity mt-1 block w-full rounded-md border-gray-300 shadow-sm" value="100">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Length (mm)</label>
+                    <input type="number" class="board-l mt-1 block w-full rounded-md border-gray-300 shadow-sm" value="2440">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Width (mm)</label>
+                    <input type="number" class="board-w mt-1 block w-full rounded-md border-gray-300 shadow-sm" value="1220">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Thickness (mm)</label>
+                    <input type="number" class="board-h mt-1 block w-full rounded-md border-gray-300 shadow-sm" value="18">
+                </div>
+                 <div>
+                    <label class="block text-sm font-medium text-gray-700">Density (kg/m³)</label>
+                    <input type="number" class="board-density mt-1 block w-full rounded-md border-gray-300 shadow-sm" value="700">
+                </div>
+            </div>
+            <div class="mt-4">
+                 <label class="block text-sm font-medium text-gray-700">Allowed Orientations</label>
+                 <div class="mt-2 space-x-4">
+                     <label class="inline-flex items-center">
+                         <input type="checkbox" class="board-ori-flat rounded border-gray-300 text-indigo-600 shadow-sm" checked>
+                         <span class="ml-2">Flat</span>
+                     </label>
+                     <label class="inline-flex items-center">
+                         <input type="checkbox" class="board-ori-edge rounded border-gray-300 text-indigo-600 shadow-sm" checked>
+                         <span class="ml-2">On Edge</span>
+                     </label>
+                      <label class="inline-flex items-center">
+                         <input type="checkbox" class="board-ori-back rounded border-gray-300 text-indigo-600 shadow-sm" checked>
+                         <span class="ml-2">On Back</span>
+                     </label>
+                 </div>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+    const workerScript = `
+        // ===== WEB WORKER SCRIPT =====
+        class Bin {
+            constructor(name, w, l, h, maxWg) {
+                this.name = name;
+                this.w = w;
+                this.l = l;
+                this.h = h;
+                this.maxWg = maxWg;
+                this.items = [];
+                this.currentWeight = 0;
+                this.spaces = [{ x: 0, y: 0, z: 0, w: w, l: l, h: h }];
+            }
+            getVolume() { return this.w * this.l * this.h; }
+            getPackedVolume() {
+                return this.items.reduce((sum, item) => sum + item.getVolume(), 0);
+            }
+        }
+
+        class Item {
+            constructor(name, w, l, h, wg, typeId, sheetCount = 0, boardDef = null) {
+                this.name = name;
+                this.w = w;
+                this.l = l;
+                this.h = h;
+                this.wg = wg;
+                this.typeId = typeId;
+                this.sheetCount = sheetCount;
+                this.boardDef = boardDef;
+                this.rotationType = 0;
+                this.position = { x: 0, y: 0, z: 0 };
+            }
+            getVolume() { return this.w * this.l * this.h; }
+            getLargestArea() {
+                 return Math.max(this.w * this.l, this.w * this.h, this.l * this.h);
+            }
+        }
+        
+        function _getRotatedDimensions(item, rotationType) {
+            switch (rotationType) {
+                case 0: return { w: item.w, l: item.l, h: item.h };
+                case 1: return { w: item.l, l: item.w, h: item.h };
+                case 2: return { w: item.w, l: item.h, h: item.l };
+                case 3: return { w: item.h, l: item.w, h: item.l };
+                case 4: return { w: item.l, l: item.h, h: item.w };
+                case 5: return { w: item.h, l: item.l, h: item.w };
+                default: return {};
+            }
+        }
+        
+        class Packer {
+            constructor(bins = []) {
+                this.bins = bins;
+                this.unfitItems = [];
+            }
+
+            pack(items, sortMethod) {
+                const sortedItems = [...items].sort(sortMethod);
+                for (const item of sortedItems) {
+                    let packed = false;
+                    for (const bin of this.bins) {
+                        if (this._packToBin(bin, item)) {
+                            packed = true;
+                            break;
+                        }
+                    }
+                    if (!packed) {
+                        this.unfitItems.push(item);
+                    }
+                }
+            }
+            
+            fillGaps(unpackedBoards) {
+                for(const bin of this.bins) {
+                    if (!bin.spaces || bin.spaces.length === 0) continue;
+                    let placedSomething = true;
+                    while(placedSomething) {
+                        placedSomething = false;
+                        for (let i = bin.spaces.length - 1; i >= 0; i--) {
+                            const space = bin.spaces[i];
+                            const bestItemForSpace = this._findBestFitForSpace(bin, space, unpackedBoards);
+                            if (bestItemForSpace) {
+                                const boardDef = bestItemForSpace.boardDef;
+                                unpackedBoards[boardDef.typeId].quantity -= bestItemForSpace.sheetCount;
+                                this._packToBin(bin, bestItemForSpace);
+                                placedSomething = true;
+                            }
+                        }
+                    }
+                }
+            }
+
+            _findBestFitForSpace(bin, space, unpackedBoards) {
+                let bestFit = null;
+                for (const typeId in unpackedBoards) {
+                    const boardType = unpackedBoards[typeId];
+                    if (boardType.quantity === 0) continue;
+                    const boardDef = boardType.def;
+                    for (let r = 0; r < 6; r++) {
+                        const singleBoardDim = _getRotatedDimensions(boardDef, r);
+                        if (singleBoardDim.w === 0 || singleBoardDim.l === 0 || singleBoardDim.h === 0) continue;
+                        const canStackW = Math.floor(space.w / singleBoardDim.w);
+                        const canStackL = Math.floor(space.l / singleBoardDim.l);
+                        const canStackH = Math.floor(space.h / singleBoardDim.h);
+                        const stackings = [{w: canStackW, l: 1, h: 1}, {w: 1, l: canStackL, h: 1}, {w: 1, l: 1, h: canStackH}];
+                        for(const s of stackings) {
+                             const totalSheets = s.w * s.l * s.h;
+                             if (totalSheets > 0 && totalSheets <= boardType.quantity) {
+                                const bundleW = s.w * singleBoardDim.w;
+                                const bundleL = s.l * singleBoardDim.l;
+                                const bundleH = s.h * singleBoardDim.h;
+                                const bundleWeight = (boardDef.wg / boardDef.sheetCount) * totalSheets;
+                                if (bin.currentWeight + bundleWeight > bin.maxWg) continue;
+
+                                const newItem = new Item(boardDef.name + ' (gap fill x' + totalSheets + ')', bundleW, bundleL, bundleH, bundleWeight, boardDef.typeId, totalSheets, boardDef);
+                                if (!bestFit || newItem.getVolume() > bestFit.getVolume()) {
+                                    newItem.position = {x: space.x, y: space.y, z: space.z};
+                                    bestFit = newItem;
+                                }
+                            }
+                        }
+                    }
+                }
+                return bestFit;
+            }
+            
+            _packToBin(bin, item) {
+                if (bin.currentWeight + item.wg > bin.maxWg) {
+                    return false;
+                }
+                const bestFit = this._findBestPlacement(bin, item);
+                if (!bestFit) return false;
+
+                const d = _getRotatedDimensions(item, bestFit.rotationType);
+                const placedItem = new Item(item.name, d.w, d.l, d.h, item.wg, item.typeId, item.sheetCount, item.boardDef);
+                placedItem.position = bestFit.position;
+                placedItem.rotationType = bestFit.rotationType; 
+                bin.items.push(placedItem);
+                bin.currentWeight += placedItem.wg;
+                this._splitSpace(bin, bestFit.space, placedItem);
+                return true;
+            }
+
+            _findBestPlacement(bin, item) {
+                let bestFit = null;
+                for (let i = 0; i < bin.spaces.length; i++) {
+                    const space = bin.spaces[i];
+                    for (let r = 0; r < 6; r++) {
+                        const d = _getRotatedDimensions(item, r);
+                        if (d.w <= space.w && d.l <= space.l && d.h <= space.h) {
+                             const score = space.z * bin.l * bin.w + space.y * bin.w + space.x;
+                             if (!bestFit || score < bestFit.score) {
+                                 bestFit = { score, space, rotationType: r, position: { x: space.x, y: space.y, z: space.z }};
+                             }
+                        }
+                    }
+                }
+                return bestFit;
+            }
+
+            _splitSpace(bin, usedSpace, item) {
+                const spaceIndex = bin.spaces.findIndex(s => s === usedSpace);
+                if (spaceIndex === -1) return;
+                bin.spaces.splice(spaceIndex, 1);
+                const d = _getRotatedDimensions(item, item.rotationType);
+                const newSpaces = [];
+                if (usedSpace.h > d.h) newSpaces.push({ x: usedSpace.x, y: usedSpace.y, z: usedSpace.z + d.h, w: usedSpace.w, l: usedSpace.l, h: usedSpace.h - d.h });
+                if (usedSpace.w > d.w) newSpaces.push({ x: usedSpace.x + d.w, y: usedSpace.y, z: usedSpace.z, w: usedSpace.w - d.w, l: usedSpace.l, h: d.h });
+                if (usedSpace.l > d.l) newSpaces.push({ x: usedSpace.x, y: usedSpace.y + d.l, z: usedSpace.z, w: d.w, l: usedSpace.l - d.l, h: d.h });
+                bin.spaces.push(...newSpaces);
+                bin.spaces.sort((a, b) => (a.z - b.z) || (a.y - b.y) || (a.x - b.x));
+            }
+        }
+        
+        class WallPacker {
+            constructor(bins = [], items = []) {
+                this.bins = bins;
+                this.unfitItems = [];
+                this.itemPool = this.countItems(items);
+            }
+            
+            countItems(items) {
+                const pool = {};
+                for(const item of items) {
+                    const key = item.w + 'x' + item.l + 'x' + item.h;
+                    if (!pool[key]) pool[key] = { item: item, count: 0 };
+                    pool[key].count++;
+                }
+                return Object.values(pool);
+            }
+            
+            pack() {
+                let binIndex = 0;
+                while(this.itemPool.some(p => p.count > 0) && binIndex < this.bins.length) {
+                    const bin = this.bins[binIndex];
+                    let currentY = 0;
+                    
+                    while(currentY < bin.l && this.itemPool.some(p => p.count > 0)) {
+                        const wall = this.solve2DWall(bin.w, bin.h, this.itemPool, bin, bin.l - currentY);
+                        if (wall.items.length === 0) break;
+
+                        let wallDepth = 0;
+                        for(const wallItem of wall.items) {
+                            const itemDim = _getRotatedDimensions(wallItem.item, wallItem.rotation);
+                            const finalItem = new Item(wallItem.item.name, itemDim.w, itemDim.l, itemDim.h, wallItem.item.wg, wallItem.item.typeId, wallItem.item.sheetCount);
+                            finalItem.position = {x: wallItem.x, y: currentY, z: wallItem.y};
+                            finalItem.rotationType = wallItem.rotation;
+                            
+                            bin.items.push(finalItem);
+                            bin.currentWeight += finalItem.wg;
+                            
+                            wallDepth = Math.max(wallDepth, itemDim.l);
+                            const key = wallItem.item.w + 'x' + wallItem.item.l + 'x' + wallItem.item.h;
+                            const poolItem = this.itemPool.find(p => (p.item.w + 'x' + p.item.l + 'x' + p.item.h) === key);
+                            if (poolItem) poolItem.count--;
+                        }
+                        if (wallDepth === 0) break;
+                        currentY += wallDepth;
+                    }
+                    if (bin.items.length === 0) {
+                        break;
+                    }
+                    binIndex++;
+                }
+                
+                this.unfitItems = this.itemPool.filter(p => p.count > 0).map(p => p.item);
+            }
+
+            solve2DWall(width, height, availableItems, bin, remainingDepth) {
+                const wallItems = [];
+                let spaces = [{x: 0, y: 0, w: width, h: height}];
+
+                while(spaces.length > 0) {
+                    const space = spaces.shift();
+                    let bestFit = null;
+
+                    for(let i = 0; i < availableItems.length; i++) {
+                        const poolItem = availableItems[i];
+                        if (poolItem.count === 0) continue;
+                        const item = poolItem.item;
+                        
+                        for(let r=0; r<6; r++) {
+                            const d = _getRotatedDimensions(item, r);
+                            const rect = {w: d.w, h: d.h, l: d.l, rot: r};
+
+                            if (rect.w <= space.w && rect.h <= space.h && rect.l <= remainingDepth && bin.currentWeight + item.wg <= bin.maxWg) {
+                                const score = rect.w * rect.h;
+                                if (!bestFit || score > bestFit.score) {
+                                    bestFit = {item, rect, poolItem, score};
+                                }
+                            }
+                        }
+                    }
+
+                    if (bestFit) {
+                        wallItems.push({item: bestFit.item, x: space.x, y: space.y, rotation: bestFit.rect.rot});
+                        bestFit.poolItem.count--;
+                        
+                        const rect = bestFit.rect;
+                        if (rect.h < space.h) {
+                           spaces.push({x: space.x, y: space.y + rect.h, w: space.w, h: space.h - rect.h});
+                        }
+                        if (rect.w < space.w) {
+                            spaces.push({x: space.x + rect.w, y: space.y, w: space.w - rect.w, h: rect.h});
+                        }
+                        spaces.sort((a,b) => (a.y - b.y) || (a.x - b.x));
+                    }
+                }
+                return { items: wallItems };
+            }
+        }
+
+
+        function runSimulation(strategyName, items, container, unpackedBoards, doGapFill) {
+            const allItems = items.map(d => new Item(d.name, d.w, d.l, d.h, d.wg, d.typeId, d.sheetCount, d.boardDef));
+            
+            const numContainersToTry = Math.ceil(allItems.reduce((s,i) => s + i.getVolume(), 0) / (container.w*container.l*container.h)) + 5;
+            const bins = [];
+            for (let j = 0; j < numContainersToTry; j++) {
+                bins.push(new Bin('Container ' + (j + 1), container.w, container.l, container.h, container.maxWg));
+            }
+
+            let packer;
+            if (strategyName === 'wall_builder' || strategyName === 'samir_strategy' || strategyName === 'interlocking_layer') {
+                packer = new WallPacker(bins, allItems);
+                packer.pack();
+            } else {
+                const sortMethods = {
+                    'volume_first': (a, b) => b.getVolume() - a.getVolume(),
+                    'area_first': (a, b) => b.getLargestArea() - a.getLargestArea(),
+                    'heaviest_first': (a, b) => b.wg - a.wg,
+                    'two_phase': (a,b) => b.getVolume() - a.getVolume()
+                };
+                packer = new Packer(bins);
+                packer.pack(allItems, sortMethods[strategyName]);
+                if (doGapFill) {
+                    packer.fillGaps(JSON.parse(JSON.stringify(unpackedBoards)));
+                }
+            }
+            
+            return {
+                bins: packer.bins.filter(b => b.items.length > 0),
+                unfitItems: packer.unfitItems,
+                strategy: strategyName
+            };
+        }
+
+        self.onmessage = function(e) {
+            let { itemsData, container, unpackedBoards, strategy } = e.data;
+            let finalResult;
+
+            if (strategy === 'comprehensive') {
+                const strategiesToTest = ['wall_builder', 'two_phase', 'volume_first', 'area_first', 'heaviest_first'];
+                let bestResult = null;
+                
+                for (let i = 0; i < strategiesToTest.length; i++) {
+                    const currentStrategy = strategiesToTest[i];
+                    self.postMessage({ type: 'progress', progress: (i/strategiesToTest.length) * 100, text: 'Trying strategy: ' + currentStrategy.replace(/_/g, ' ') });
+                    const doGapFill = currentStrategy === 'two_phase';
+                    const result = runSimulation(currentStrategy, itemsData, container, unpackedBoards, doGapFill);
+                    
+                    if (!bestResult || 
+                        result.bins.length < bestResult.bins.length ||
+                        (result.bins.length === bestResult.bins.length && 
+                         result.bins.slice(-1)[0].getPackedVolume() > bestResult.bins.slice(-1)[0].getPackedVolume())
+                       ) {
+                        bestResult = result;
+                    }
+                }
+                finalResult = bestResult;
+                if (finalResult && finalResult.strategy) {
+                    finalResult.strategy = 'Comprehensive (Best: ' + finalResult.strategy.replace(/_/g, ' ') + ')';
+                } else {
+                     finalResult = {
+                        bins: [],
+                        unfitItems: itemsData.map(d => new Item(d.name, d.w, d.l, d.h, d.wg, d.typeId, d.sheetCount, d.boardDef)),
+                        strategy: 'Comprehensive (No solution found)'
+                    };
+                }
+
+            } else {
+                 const doGapFill = strategy === 'two_phase';
+                 self.postMessage({ type: 'progress', progress: 25, text: 'Running strategy: ' + strategy.replace(/_/g, ' ') });
+                 finalResult = runSimulation(strategy, itemsData, container, unpackedBoards, doGapFill);
+                 if(doGapFill) {
+                     self.postMessage({ type: 'progress', progress: 75, text: 'Phase 2: Filling remaining gaps...' });
+                 }
+                 finalResult.strategy = strategy.replace(/_/g, ' ');
+            }
+
+            self.postMessage({ type: 'result', payload: finalResult });
+        };
+    `;
+    class Item {
+        constructor(name, w, l, h, wg, typeId, sheetCount = 0, boardDef = null) {
+            this.name = name;
+            this.w = w;
+            this.l = l;
+            this.h = h;
+            this.wg = wg;
+            this.typeId = typeId;
+            this.sheetCount = sheetCount;
+            this.boardDef = boardDef;
+            this.rotationType = 0;
+            this.position = { x: 0, y: 0, z: 0 };
+        }
+        getVolume() { return this.w * this.l * this.h; }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+
+        const pages = {
+            login: document.getElementById('loginPage'),
+            input: document.getElementById('inputPage'),
+            results: document.getElementById('resultsPage'),
+        };
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const modal = document.getElementById('modal');
+        const boardTypesContainer = document.getElementById('boardTypesContainer');
+        const boardTypeTemplate = document.getElementById('boardTypeTemplate');
+
+        let worker = null;
+
+        function showPage(pageName) {
+            Object.values(pages).forEach(p => p.classList.remove('active'));
+            if (pages[pageName]) {
+                pages[pageName].classList.add('active');
+            }
+        }
+
+        document.getElementById('startBtn').addEventListener('click', () => showPage('input'));
+        document.getElementById('backToInputsBtn').addEventListener('click', () => showPage('input'));
+
+        let boardTypeCounter = 0;
+        function addBoardType(data = {}) {
+            boardTypeCounter++;
+            const clone = boardTypeTemplate.cloneNode(true);
+            clone.id = `boardType_${boardTypeCounter}`;
+            clone.querySelector('h3').textContent = `Board Type #${boardTypeCounter}`;
+            
+            clone.querySelector('.board-name').value = data.name || `Board Type ${boardTypeCounter}`;
+            clone.querySelector('.board-quantity').value = data.quantity || 100;
+            clone.querySelector('.board-l').value = data.l || 2440;
+            clone.querySelector('.board-w').value = data.w || 1220;
+            clone.querySelector('.board-h').value = data.h || 18;
+            clone.querySelector('.board-density').value = data.density || 700;
+            clone.querySelector('.board-ori-flat').checked = data.orientations ? data.orientations.flat : true;
+            clone.querySelector('.board-ori-edge').checked = data.orientations ? data.orientations.edge : true;
+            clone.querySelector('.board-ori-back').checked = data.orientations ? data.orientations.back : true;
+
+            clone.querySelector('.removeBoardBtn').addEventListener('click', () => clone.remove());
+            boardTypesContainer.appendChild(clone);
+        }
+        document.getElementById('addBoardTypeBtn').addEventListener('click', () => addBoardType());
+        addBoardType();
+
+        const containerTypeSelect = document.getElementById('containerType');
+        const customContainerDims = document.getElementById('customContainerDims');
+        containerTypeSelect.addEventListener('change', () => {
+            const dims = {
+                '20ft': { l: 5898, w: 2352, h: 2393, weight: 21600 },
+                '40ft': { l: 12032, w: 2352, h: 2393, weight: 26500 },
+                '40ftHC': { l: 12032, w: 2352, h: 2700, weight: 26500 },
+            };
+            const selection = containerTypeSelect.value;
+            if(selection === 'custom') {
+                customContainerDims.classList.remove('hidden');
+            } else {
+                customContainerDims.classList.add('hidden');
+                document.getElementById('containerL').value = dims[selection].l;
+                document.getElementById('containerW').value = dims[selection].w;
+                document.getElementById('containerH').value = dims[selection].h;
+                document.getElementById('containerWeight').value = dims[selection].weight;
+            }
+        });
+        containerTypeSelect.dispatchEvent(new Event('change'));
+
+
+        function validateInputs() {
+            const errorPanel = document.getElementById('error-panel');
+            const errorList = document.getElementById('error-list');
+            errorPanel.classList.add('hidden');
+            errorList.innerHTML = '';
+            let isValid = true;
+            
+            document.querySelectorAll('#inputPage input[type="number"]').forEach(input => {
+                input.classList.remove('border-red-500');
+                if (input.value === '' || isNaN(parseFloat(input.value)) || parseFloat(input.value) <= 0) {
+                    isValid = false;
+                    input.classList.add('border-red-500');
+                    const label = input.closest('div').querySelector('label').textContent;
+                    const errorItem = document.createElement('li');
+                    errorItem.textContent = `${label} must be a positive number.`;
+                    errorList.appendChild(errorItem);
+                }
+            });
+
+            if (!isValid) {
+                errorPanel.classList.remove('hidden');
+            }
+            return isValid;
+        }
+
+        function generate_bundle_list() {
+            const maxStackHeight = parseFloat(document.getElementById('maxStackHeight').value);
+            const maxStackWidth = parseFloat(document.getElementById('maxStackWidth').value);
+            const bundles = [];
+            const unpackedBoards = {};
+            let typeId = 0;
+
+            document.querySelectorAll('#boardTypesContainer > div').forEach(card => {
+                const name = card.querySelector('.board-name').value;
+                let tempQ = parseInt(card.querySelector('.board-quantity').value);
+                const initialQ = tempQ;
+                const l = parseFloat(card.querySelector('.board-l').value);
+                const w = parseFloat(card.querySelector('.board-w').value);
+                const h = parseFloat(card.querySelector('.board-h').value);
+                const density = parseFloat(card.querySelector('.board-density').value);
+                const ori = {
+                    flat: card.querySelector('.board-ori-flat').checked,
+                    edge: card.querySelector('.board-ori-edge').checked,
+                    back: card.querySelector('.board-ori-back').checked
+                };
+
+                const boardDef = new Item(name, w, l, h, ((w*l*h)/1e9 * density), typeId, 1);
+                
+                const bulkQtyTarget = Math.floor(initialQ * 0.7);
+                let qtyUsedForBulk = 0;
+                
+                if (tempQ > 0) {
+                     let bestBulkBundle = null;
+                     if (ori.flat && h > 0) {
+                        const numSheets = Math.min(tempQ, Math.floor(maxStackHeight / h));
+                        if(numSheets > 0 && (!bestBulkBundle || numSheets > bestBulkBundle.sheets)) bestBulkBundle = { sheets: numSheets, w: w, l: l, h: numSheets * h };
+                    }
+                    if (ori.edge && w > 0) {
+                        const numSheets = Math.min(tempQ, Math.floor(maxStackWidth / w));
+                        if(numSheets > 0 && (!bestBulkBundle || numSheets > bestBulkBundle.sheets)) bestBulkBundle = { sheets: numSheets, w: numSheets * w, l: l, h: h };
+                    }
+                    if (ori.back && l > 0) {
+                        const numSheets = Math.min(tempQ, Math.floor(maxStackWidth / l));
+                        if(numSheets > 0 && (!bestBulkBundle || numSheets > bestBulkBundle.sheets)) bestBulkBundle = { sheets: numSheets, w: w, l: numSheets * l, h: h };
+                    }
+
+                    if (bestBulkBundle && bestBulkBundle.sheets > 0) {
+                        const numBundles = Math.floor(bulkQtyTarget / bestBulkBundle.sheets);
+                        for (let i = 0; i < numBundles; i++) {
+                            const volumeM3 = (bestBulkBundle.w * bestBulkBundle.l * bestBulkBundle.h) / 1e9;
+                            bundles.push(new Item(`${name} (x${bestBulkBundle.sheets})`, bestBulkBundle.w, bestBulkBundle.l, bestBulkBundle.h, volumeM3 * density, typeId, bestBulkBundle.sheets, boardDef));
+                            qtyUsedForBulk += bestBulkBundle.sheets;
+                        }
+                        tempQ -= qtyUsedForBulk;
+                    }
+                }
+
+                const sizeRatios = [1.0, 0.75, 0.5, 0.25];
+                for(const ratio of sizeRatios) {
+                    if (tempQ <= 0) break;
+                    let bestLibraryBundle = null;
+                    if (ori.flat && h > 0) {
+                        const numSheets = Math.min(tempQ, Math.floor((maxStackHeight * ratio) / h));
+                        if(numSheets > 0 && (!bestLibraryBundle || numSheets > bestLibraryBundle.sheets)) bestLibraryBundle = { sheets: numSheets, w: w, l: l, h: numSheets * h };
+                    }
+                    if (ori.edge && w > 0) {
+                        const numSheets = Math.min(tempQ, Math.floor((maxStackWidth * ratio) / w));
+                        if(numSheets > 0 && (!bestLibraryBundle || numSheets > bestLibraryBundle.sheets)) bestLibraryBundle = { sheets: numSheets, w: numSheets * w, l: l, h: h };
+                    }
+                    if (ori.back && l > 0) {
+                        const numSheets = Math.min(tempQ, Math.floor((maxStackWidth * ratio) / l));
+                        if(numSheets > 0 && (!bestLibraryBundle || numSheets > bestLibraryBundle.sheets)) bestLibraryBundle = { sheets: numSheets, w: w, l: numSheets * l, h: h };
+                    }
+
+                    if (bestLibraryBundle && bestLibraryBundle.sheets > 0) {
+                        const volumeM3 = (bestLibraryBundle.w * bestLibraryBundle.l * bestLibraryBundle.h) / 1e9;
+                        bundles.push(new Item(`${name} (x${bestLibraryBundle.sheets})`, bestLibraryBundle.w, bestLibraryBundle.l, bestLibraryBundle.h, volumeM3 * density, typeId, bestLibraryBundle.sheets, boardDef));
+                        tempQ -= bestLibraryBundle.sheets;
+                    }
+                }
+
+                 unpackedBoards[typeId] = {
+                    quantity: tempQ,
+                    def: boardDef
+                };
+                typeId++;
+            });
+            return { bundles, unpackedBoards };
+        }
+
+        document.getElementById('calculateBtn').addEventListener('click', () => {
+            if (!validateInputs()) {
+                window.scrollTo(0, 0);
+                return;
+            }
+
+            loadingOverlay.style.display = 'flex';
+            document.getElementById('progressText').textContent = 'Generating bundle list...';
+
+            const { bundles, unpackedBoards } = generate_bundle_list();
+            
+            if(bundles.length === 0 && Object.values(unpackedBoards).every(b => b.quantity === 0)) {
+                 loadingOverlay.style.display = 'none';
+                 alert('No bundles could be generated from the inputs.');
+                 return;
+            }
+
+            const clearance = parseFloat(document.getElementById('clearance').value);
+            const container = {
+                w: parseFloat(document.getElementById('containerW').value) - clearance * 2,
+                l: parseFloat(document.getElementById('containerL').value) - clearance * 2,
+                h: parseFloat(document.getElementById('containerH').value) - clearance * 2,
+                maxWg: parseFloat(document.getElementById('containerWeight').value)
+            };
+            
+            const strategy = document.getElementById('packingStrategy').value;
+            
+            const workerBlob = new Blob([workerScript], { type: 'application/javascript' });
+            worker = new Worker(URL.createObjectURL(workerBlob));
+
+            worker.onmessage = (e) => {
+                const { type, payload, progress, text } = e.data;
+                if (type === 'progress') {
+                    document.getElementById('progressText').textContent = text;
+                } else if (type === 'result') {
+                    loadingOverlay.style.display = 'none';
+                    displayResults(payload);
+                    showPage('results');
+                    worker.terminate();
+                    worker = null;
+                }
+            };
+            
+            worker.onerror = (e) => {
+                console.error('Worker error:', e);
+                alert(`An error occurred in the calculation worker: ${e.message}`);
+                loadingOverlay.style.display = 'none';
+                if(worker) worker.terminate();
+                worker = null;
+            };
+            
+            worker.postMessage({ itemsData: bundles, container, unpackedBoards, strategy });
+        });
+
+        document.getElementById('cancelBtn').addEventListener('click', () => {
+            if (worker) {
+                worker.terminate();
+                worker = null;
+                loadingOverlay.style.display = 'none';
+            }
+        });
+
+        let currentResultData = null;
+        const colors = [0x1f77b4, 0xff7f0e, 0x2ca02c, 0xd62728, 0x9467bd, 0x8c564b, 0xe377c2, 0x7f7f7f, 0xbcbd22, 0x17becf];
+
+        function displayResults(result) {
+            currentResultData = result;
+            const summaryDiv = document.getElementById('summary');
+            const tabsDiv = document.getElementById('containerTabs');
+            const contentDiv = document.getElementById('containerContent');
+            const evaluateBtn = document.getElementById('evaluateBtn');
+            
+            tabsDiv.innerHTML = '';
+            contentDiv.innerHTML = '';
+            evaluateBtn.classList.remove('hidden');
+            document.getElementById('aiEvaluationPanel').classList.add('hidden');
+
+
+            const totalPacked = result.bins.reduce((sum, bin) => sum + bin.items.length, 0);
+            
+            summaryDiv.innerHTML = `
+                <h2 class="text-2xl font-bold mb-2">Overall Summary</h2>
+                <p><strong>Packing Strategy Used:</strong> ${result.strategy}</p>
+                <p><strong>Total Containers Used:</strong> ${result.bins.length || 'None'}</p>
+                <p><strong>Total Bundles Packed:</strong> ${totalPacked}</p>
+                 ${result.unfitItems.length > 0 ? `<p class="text-red-600 font-semibold"><strong>Unpacked Bundles:</strong> ${result.unfitItems.length}</p>` : ''}
+            `;
+
+            if (result.bins.length === 0) {
+                 contentDiv.innerHTML = `<div class="p-4 bg-white rounded-lg shadow-inner text-center">No items could be packed. Try adjusting item dimensions or container size.</div>`;
+                 return;
+            }
+
+            result.bins.forEach((bin, index) => {
+                const tab = document.createElement('button');
+                tab.className = `tab py-2 px-4 text-sm font-medium border-b-2 border-transparent hover:border-gray-300 ${index === 0 ? 'active' : ''}`;
+                tab.textContent = bin.name;
+                tab.dataset.target = `container-content-${index}`;
+                tabsDiv.appendChild(tab);
+
+                const packedVolume = bin.items.reduce((sum, item) => sum + (item.w * item.l * item.h), 0);
+                const binVolume = bin.w * bin.l * bin.h;
+                const util = (binVolume > 0 ? (packedVolume / binVolume * 100) : 0).toFixed(2);
+                
+                const content = document.createElement('div');
+                content.id = `container-content-${index}`;
+                content.className = `tab-content p-4 bg-white rounded-b-lg shadow-inner ${index === 0 ? 'active' : ''}`;
+                content.innerHTML = `
+                    <h3 class="text-xl font-semibold mb-4">${bin.name} Summary</h3>
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <p><strong>Volume Utilization:</strong> ${util}%</p>
+                        <p><strong>Total Cargo Weight:</strong> ${(bin.currentWeight || 0).toFixed(2)} kg</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div id="view-iso-${index}" class="resizable-view bg-gray-200 rounded-lg shadow-md cursor-pointer relative"><div class="absolute top-2 left-2 bg-black bg-opacity-50 text-white text-xs px-2 py-1 rounded">ISO</div></div>
+                        <div id="view-top-${index}" class="resizable-view bg-gray-200 rounded-lg shadow-md cursor-pointer relative"><div class="absolute top-2 left-2 bg-black bg-opacity-50 text-white text-xs px-2 py-1 rounded">Top (Plan)</div></div>
+                        <div id="view-front-${index}" class="resizable-view bg-gray-200 rounded-lg shadow-md cursor-pointer relative"><div class="absolute top-2 left-2 bg-black bg-opacity-50 text-white text-xs px-2 py-1 rounded">Front</div></div>
+                        <div id="view-side-${index}" class="resizable-view bg-gray-200 rounded-lg shadow-md cursor-pointer relative"><div class="absolute top-2 left-2 bg-black bg-opacity-50 text-white text-xs px-2 py-1 rounded">Side</div></div>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-4">Packing List</h3>
+                    <div class="overflow-x-auto max-h-96">
+                        <table class="min-w-full bg-white">
+                            <thead class="bg-gray-200 sticky top-0">
+                                <tr>
+                                    <th class="py-2 px-4 text-left">Bundle Name</th>
+                                    <th class="py-2 px-4 text-left">Dimensions (WxLxH)</th>
+                                    <th class="py-2 px-4 text-left">Position (x,y,z)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${bin.items.sort((a,b) => a.name.includes('gap fill') - b.name.includes('gap fill')).map(item => `
+                                    <tr class="border-b ${item.name.includes('gap fill') ? 'bg-green-50' : ''}">
+                                        <td class="py-2 px-4">${item.name}</td>
+                                        <td class="py-2 px-4">${item.w}x${item.l}x${item.h}</td>
+                                        <td class="py-2 px-4">${item.position.x}, ${item.position.y}, ${item.position.z}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+                contentDiv.appendChild(content);
+
+                setTimeout(() => {
+                    create_view(index, 'iso', false);
+                    create_view(index, 'top', false);
+                    create_view(index, 'front', false);
+                    create_view(index, 'side', false);
+                }, 100);
+            });
+            
+            tabsDiv.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    tabsDiv.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    contentDiv.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                    tab.classList.add('active');
+                    document.getElementById(tab.dataset.target).classList.add('active');
+                });
+            });
+        }
+        
+        let animationFrameId;
+
+        function createLabelSprite(text, fontSize = 90) {
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            context.font = `bold ${fontSize}px Arial`;
+            
+            const metrics = context.measureText(text);
+            const textWidth = metrics.width;
+            
+            canvas.width = textWidth + 20;
+            canvas.height = fontSize + 20;
+            context.font = `bold ${fontSize}px Arial`;
+            context.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            context.fillRect(0,0,canvas.width, canvas.height);
+            context.fillStyle = 'rgba(0, 0, 0, 1)';
+            context.fillText(text, 10, fontSize + 5);
+
+            const texture = new THREE.CanvasTexture(canvas);
+            const spriteMaterial = new THREE.SpriteMaterial({ map: texture });
+            const sprite = new THREE.Sprite(spriteMaterial);
+            
+            sprite.scale.set(canvas.width, canvas.height, 1.0);
+            return sprite;
+        }
+
+        function create_view(binIndex, viewType, isModal) {
+            const binData = currentResultData.bins[binIndex];
+            const hostId = isModal ? 'modal-content' : `view-${viewType}-${binIndex}`;
+            const hostElement = document.getElementById(hostId);
+            if (!hostElement) return;
+            hostElement.innerHTML = '';
+
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xffffff);
+
+            const renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(hostElement.clientWidth, hostElement.clientHeight);
+            hostElement.appendChild(renderer.domElement);
+            
+            let camera;
+            const aspect = hostElement.clientWidth / hostElement.clientHeight;
+            const maxDim = Math.max(binData.w, binData.l, binData.h);
+
+            const center = new THREE.Vector3(binData.w / 2, binData.l / 2, binData.h / 2);
+
+            if (viewType === 'iso') {
+                camera = new THREE.PerspectiveCamera(50, aspect, 1, maxDim * 10);
+                camera.position.set(center.x + binData.w, center.y + binData.l, center.z + binData.h);
+            } else {
+                const d = maxDim * 0.7;
+                camera = new THREE.OrthographicCamera(-d*aspect, d*aspect, d, -d, -maxDim*5, maxDim*5);
+                if (viewType === 'top') camera.position.set(center.x, center.y, center.z + maxDim);
+                if (viewType === 'front') camera.position.set(center.x, center.y - maxDim, center.z);
+                if (viewType === 'side') camera.position.set(center.x + maxDim, center.y, center.z);
+            }
+            camera.lookAt(center);
+            
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+            scene.add(ambientLight);
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.5);
+            directionalLight.position.set(0.5, 1, 0.75);
+            scene.add(directionalLight);
+
+            const containerGeom = new THREE.BoxGeometry(binData.w, binData.l, binData.h);
+            const containerEdges = new THREE.EdgesGeometry(containerGeom);
+            const containerLines = new THREE.LineSegments(containerEdges, new THREE.LineBasicMaterial({ color: 0x333333, linewidth: 2 }));
+            containerLines.position.copy(center);
+            scene.add(containerLines);
+
+            binData.items.forEach(item => {
+                const itemMaterial = new THREE.MeshLambertMaterial({ color: colors[item.typeId % colors.length], transparent: item.name.includes('gap fill'), opacity: item.name.includes('gap fill') ? 0.75 : 1.0 });
+                const itemGeom = new THREE.BoxGeometry(item.w, item.l, item.h);
+                const itemMesh = new THREE.Mesh(itemGeom, itemMaterial);
+                itemMesh.position.set(item.position.x + item.w / 2, item.position.y + item.l / 2, item.position.z + item.h / 2);
+                scene.add(itemMesh);
+                
+                const itemEdges = new THREE.EdgesGeometry(itemGeom);
+                const itemLines = new THREE.LineSegments(itemEdges, new THREE.LineBasicMaterial({ color: 0x111111, transparent: true, opacity: 0.5 }));
+                itemLines.position.copy(itemMesh.position);
+                scene.add(itemLines);
+
+                 if (isModal) {
+                    const label = createLabelSprite(item.name.replace(' (gap fill ', '\n(gap '), 40);
+                    label.position.copy(itemMesh.position);
+                    scene.add(label);
+                 }
+            });
+            
+            if (isModal) {
+                const controls = new THREE.OrbitControls(camera, renderer.domElement);
+                controls.target.copy(center);
+                controls.update();
+                function animate() {
+                    animationFrameId = requestAnimationFrame(animate);
+                    controls.update();
+                    renderer.render(scene, camera);
+                }
+                animate();
+            } else {
+                 renderer.render(scene, camera);
+                 hostElement.addEventListener('click', () => openModal(binIndex, viewType), { once: true });
+            }
+
+            const onWindowResize = () => {
+                if (hostElement.clientWidth > 0 && hostElement.clientHeight > 0) {
+                    const newAspect = hostElement.clientWidth / hostElement.clientHeight;
+                    if (camera.isPerspectiveCamera) {
+                       camera.aspect = newAspect;
+                    } else {
+                        const d = maxDim * 0.7;
+                        camera.left = -d * newAspect;
+                        camera.right = d * newAspect;
+                        camera.top = d;
+                        camera.bottom = -d;
+                    }
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(hostElement.clientWidth, hostElement.clientHeight);
+                     if (!isModal) renderer.render(scene, camera);
+                }
+            }
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function openModal(binIndex, viewType) {
+            modal.style.display = 'block';
+            setTimeout(() => create_view(binIndex, viewType, true), 50);
+        }
+        function closeModal() {
+            modal.style.display = 'none';
+            document.getElementById('modal-content').innerHTML = '';
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+            }
+        }
+        document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+        document.getElementById('modal').addEventListener('click', (e) => {
+            if (e.target.id === 'modal') closeModal();
+        });
+        
+        async function handleAIEvaluation() {
+            const aiPanel = document.getElementById('aiEvaluationPanel');
+            const aiContent = document.getElementById('aiEvaluationContent');
+            const evaluateBtn = document.getElementById('evaluateBtn');
+
+            aiPanel.classList.remove('hidden');
+            aiContent.innerHTML = '<p>Analyzing results and generating recommendations...</p>';
+            evaluateBtn.disabled = true;
+
+            const summary = {
+                strategy: currentResultData.strategy,
+                containersUsed: currentResultData.bins.length,
+                unfitItems: currentResultData.unfitItems.length,
+                bins: currentResultData.bins.map(bin => {
+                    const packedVolume = bin.items.reduce((sum, item) => sum + (item.w * item.l * item.h), 0);
+                    const binVolume = bin.w * bin.l * bin.h;
+                    const util = (binVolume > 0 ? (packedVolume / binVolume * 100) : 0).toFixed(2);
+                    return {
+                        name: bin.name,
+                        utilization: util,
+                        weight: (bin.currentWeight || 0).toFixed(2),
+                        maxWeight: bin.maxWg
+                    };
+                })
+            };
+
+            const binsSummary = summary.bins.map(b => 
+                `\\n- ${b.name}:\\n  - Volume Utilization: ${b.utilization}%\\n  - Cargo Weight: ${b.weight} kg / ${b.maxWeight} kg`
+            ).join('');
+
+            const prompt = `
+                You are a logistics and packing expert for ACROW Building Products, advising a Sales Engineer named Omar.
+                Analyze the following container loading summary and provide concise, actionable recommendations to improve the result.
+                The goal is to pack all items using the minimum number of containers while maximizing volume utilization and respecting weight limits.
+                
+                **Loading Summary:**
+                - Best Strategy Found: ${summary.strategy}
+                - Containers Used: ${summary.containersUsed}
+                - Unpacked Bundles: ${summary.unfitItems.length}
+                ${binsSummary}
+
+                **Your Task:**
+                Based on this data, provide a short analysis and suggest 1-2 specific, practical changes to the input parameters that might allow more items to fit or reduce the number of containers. Be direct and clear in your advice to Omar. For example, focus on whether the issue is available space or weight capacity.
+            `;
+
+            try {
+                 let chatHistory = [{ role: "user", parts: [{ text: prompt }] }];
+                 const payload = { contents: chatHistory };
+                 const apiKey = ""; 
+                 const apiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=' + apiKey;
+                 const response = await fetch(apiUrl, {
+                     method: 'POST',
+                     headers: { 'Content-Type': 'application/json' },
+                     body: JSON.stringify(payload)
+                 });
+                 const result = await response.json();
+                 if (result.candidates && result.candidates.length > 0 &&
+                     result.candidates[0].content && result.candidates[0].content.parts &&
+                     result.candidates[0].content.parts.length > 0) {
+                     const text = result.candidates[0].content.parts[0].text;
+                     aiContent.innerHTML = text.replace(/\n/g, '<br>');
+                 } else {
+                    aiContent.innerHTML = '<p class="text-red-500">Could not get a valid response from the AI evaluator.</p>';
+                 }
+
+            } catch(error) {
+                console.error("AI Evaluation Error:", error);
+                aiContent.innerHTML = '<p class="text-red-500">An error occurred while contacting the AI evaluator.</p>';
+            } finally {
+                evaluateBtn.disabled = false;
+            }
+        }
+
+        document.getElementById('evaluateBtn').addEventListener('click', handleAIEvaluation);
+
+        
+        document.getElementById('savePlanBtn').addEventListener('click', () => {
+             const data = {
+                containerType: document.getElementById('containerType').value,
+                containerL: document.getElementById('containerL').value,
+                containerW: document.getElementById('containerW').value,
+                containerH: document.getElementById('containerH').value,
+                containerWeight: document.getElementById('containerWeight').value,
+                maxStackHeight: document.getElementById('maxStackHeight').value,
+                maxStackWidth: document.getElementById('maxStackWidth').value,
+                clearance: document.getElementById('clearance').value,
+                boardTypes: []
+             };
+
+             document.querySelectorAll('#boardTypesContainer > div').forEach(card => {
+                data.boardTypes.push({
+                    name: card.querySelector('.board-name').value,
+                    quantity: card.querySelector('.board-quantity').value,
+                    l: card.querySelector('.board-l').value,
+                    w: card.querySelector('.board-w').value,
+                    h: card.querySelector('.board-h').value,
+                    density: card.querySelector('.board-density').value,
+                    orientations: {
+                        flat: card.querySelector('.board-ori-flat').checked,
+                        edge: card.querySelector('.board-ori-edge').checked,
+                        back: card.querySelector('.board-ori-back').checked
+                    }
+                });
+             });
+             
+             const a = document.createElement('a');
+             const file = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+             a.href = URL.createObjectURL(file);
+             a.download = 'packing-plan.json';
+             a.click();
+             URL.revokeObjectURL(a.href);
+        });
+
+        const loadPlanInput = document.getElementById('loadPlanInput');
+        document.getElementById('loadPlanBtn').addEventListener('click', () => loadPlanInput.click());
+        loadPlanInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    document.getElementById('containerType').value = data.containerType;
+                    document.getElementById('containerType').dispatchEvent(new Event('change'));
+                    document.getElementById('containerL').value = data.containerL;
+                    document.getElementById('containerW').value = data.containerW;
+                    document.getElementById('containerH').value = data.containerH;
+                    document.getElementById('containerWeight').value = data.containerWeight || 21600;
+                    document.getElementById('maxStackHeight').value = data.maxStackHeight;
+                    document.getElementById('maxStackWidth').value = data.maxStackWidth || 900;
+                    document.getElementById('clearance').value = data.clearance;
+                    
+                    boardTypesContainer.innerHTML = '';
+                    boardTypeCounter = 0;
+                    if (data.boardTypes) {
+                        data.boardTypes.forEach(boardData => addBoardType(boardData));
+                    }
+
+                } catch (err) {
+                    alert('Error parsing plan file: ' + err.message);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        });
+
+    });
+    </script>
+</body>
+</html>
